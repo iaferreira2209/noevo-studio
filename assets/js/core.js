@@ -80,6 +80,23 @@
       }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
     }
     els.forEach((el) => io.observe(el));
+    clearTimeout(reveal.t);
+    reveal.t = setTimeout(() => {
+      $$(".reveal:not(.is-visible)").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.top < innerHeight && r.bottom > 0) el.classList.add("is-visible");
+      });
+    }, 1500);
+    if (!reveal.bound) {
+      reveal.bound = true;
+      addEventListener("scroll", () => {
+        clearTimeout(reveal.s);
+        reveal.s = setTimeout(() => $$(".reveal:not(.is-visible)").forEach((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.top < innerHeight * 0.95 && r.bottom > 0) el.classList.add("is-visible");
+        }), 250);
+      }, { passive: true });
+    }
   }
   function enter(el, cls = "is-entering") {
     if (!el || !motionOK()) return;
