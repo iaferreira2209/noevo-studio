@@ -1,6 +1,6 @@
 /* NOEVO STUDIO — painel da equipe */
 (function () {
-  const { sb, $, $$, esc, money, duration, dayKey, addDays, fmtKey, fmtTime, fmtDate, formatPhone, waLink, toast, friendlyError, getProfile, onAuth, signOut } = window.App;
+  const { sb, $, $$, esc, enter, stagger, money, duration, dayKey, addDays, fmtKey, fmtTime, fmtDate, formatPhone, waLink, toast, friendlyError, getProfile, onAuth, signOut } = window.App;
 
   const STATUS = { confirmed: "Confirmado", completed: "Concluído", no_show: "Faltou", cancelled: "Cancelado" };
   const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -18,6 +18,7 @@
     const staff = profile && (profile.role === "barber" || profile.role === "admin");
     $("[data-gate]").hidden = !!staff;
     $("[data-app]").hidden = !staff;
+    enter(staff ? $("[data-app]") : $("[data-gate]"));
     $("[data-user]").hidden = !profile;
     if (profile) $("[data-user-name]").textContent = profile.full_name || profile.email || "";
     if (!profile) { $("[data-gate-text]").textContent = "Entre com o e-mail ou celular da sua conta."; return; }
@@ -49,6 +50,7 @@
   function showTab(name) {
     $$(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
     $$(".tabpanel").forEach((p) => (p.hidden = p.dataset.panel !== name));
+    enter($(`[data-panel="${name}"]`));
     ({ agenda: loadAgenda, bloqueios: loadBlocks, servicos: loadServices, equipe: loadTeam, horarios: loadHours }[name])();
   }
 
@@ -79,6 +81,10 @@
 
     box.innerHTML = items.length ? items.map((i) => i.html).join("") :
       `<div class="empty">Nenhum agendamento ${st.day === dayKey() ? "hoje" : "neste dia"}.</div>`;
+    if (!silent) {
+      stagger(box);
+      if (st.dir) { enter($(".daypick__label"), st.dir > 0 ? "is-entering-right" : "is-entering-left"); st.dir = 0; }
+    }
   }
 
   function apptCard(a) {
@@ -138,6 +144,7 @@
         <span class="muted">${st.isAdmin ? esc(barberName(b.barber_id)) + " · " : ""}${esc(b.reason || "Sem motivo")}</span></div>
         <button class="link" data-unblock="${b.id}">Liberar</button>
       </div>`).join("") : `<div class="empty">Nenhum bloqueio futuro.</div>`;
+    stagger(box);
   }
 
   async function addBlock(e) {
@@ -170,6 +177,7 @@
     const { data, error } = await sb.from("services").select("*").order("sort_order");
     if (error) return toast(friendlyError(error), "error");
     $("[data-services-table] tbody").innerHTML = data.map(serviceRow).join("");
+    stagger($("[data-services-table] tbody"));
   }
   function serviceRow(s = {}) {
     return `
@@ -206,6 +214,7 @@
   async function loadTeam() {
     await loadBarbers();
     $("[data-barbers-table] tbody").innerHTML = st.barbers.map(barberRow).join("");
+    stagger($("[data-barbers-table] tbody"));
     const { data, error } = await sb.rpc("list_staff");
     const box = $("[data-staff]");
     if (error) { box.innerHTML = `<p class="form__error">${esc(friendlyError(error))}</p>`; return; }
@@ -300,8 +309,8 @@
   });
 
   document.addEventListener("DOMContentLoaded", async () => {
-    $("[data-day-prev]").addEventListener("click", () => { st.day = addDays(st.day, -1); loadAgenda(); });
-    $("[data-day-next]").addEventListener("click", () => { st.day = addDays(st.day, 1); loadAgenda(); });
+    $("[data-day-prev]").addEventListener("click", () => { st.day = addDays(st.day, -1); st.dir = -1; loadAgenda(); });
+    $("[data-day-next]").addEventListener("click", () => { st.day = addDays(st.day, 1); st.dir = 1; loadAgenda(); });
     $("[data-day-today]").addEventListener("click", () => { st.day = dayKey(); loadAgenda(); });
     $("[data-day-input]").addEventListener("change", (e) => { if (e.target.value) { st.day = e.target.value; loadAgenda(); } });
     $("[data-barber-filter]").addEventListener("change", () => loadAgenda());

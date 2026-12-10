@@ -1,6 +1,6 @@
 /* NOEVO STUDIO — Minha conta */
 (function () {
-  const { sb, $, esc, money, fmtTime, fmtDate, formatPhone, maskPhone, normalizePhone, toast, friendlyError, getProfile, onAuth, signOut, strongPassword } = window.App;
+  const { sb, $, esc, stagger, enter, money, fmtTime, fmtDate, formatPhone, maskPhone, normalizePhone, toast, friendlyError, getProfile, onAuth, signOut, strongPassword } = window.App;
 
   const STATUS = { confirmed: "Confirmado", completed: "Concluído", no_show: "Não compareceu", cancelled: "Cancelado" };
   let barbers = {};
@@ -8,6 +8,7 @@
   async function render(profile) {
     $("[data-gate]").hidden = !!profile;
     $("[data-account-page]").hidden = !profile;
+    enter(profile ? $("[data-account-page]") : $("[data-gate]"));
     if (!profile) return;
 
     $("[data-hello]").textContent = profile.full_name ? `Olá, ${profile.full_name.split(" ")[0]}` : "Minha conta";
@@ -35,6 +36,7 @@
     up.innerHTML = upcoming.length ? upcoming.map((a) => row(a, true)).join("") :
       `<div class="empty">Nenhum horário marcado.<br><a class="btn btn--ink" href="./#agendar">Agendar horário</a></div>`;
     hist.innerHTML = past.length ? past.map((a) => row(a, false)).join("") : `<p class="muted">Seus atendimentos anteriores aparecem aqui.</p>`;
+    stagger(up); stagger(hist);
   }
 
   function row(a, upcoming) {

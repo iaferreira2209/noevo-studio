@@ -224,12 +224,20 @@ grant select, insert, delete on public.schedule_blocks to authenticated;
 -- ---------------------------------------------------------------
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = '' as $$
+declare ph text := public.normalize_phone(new.raw_user_meta_data->>'phone');
 begin
+  -- cadastro que nunca confirmou o e-mail não segura o celular de ninguém
+  if ph is not null then
+    update public.profiles p set phone = null
+      from auth.users u
+     where u.id = p.id and p.phone = ph and u.email_confirmed_at is null;
+  end if;
+
   insert into public.profiles (id, email, phone, full_name)
   values (
     new.id,
     lower(new.email),
-    public.normalize_phone(new.raw_user_meta_data->>'phone'),
+    ph,
     nullif(trim(new.raw_user_meta_data->>'full_name'), '')
   )
   on conflict (id) do nothing;
@@ -246,7 +254,9 @@ create trigger on_auth_user_created
 create or replace function public.phone_available(p_phone text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select public.normalize_phone(p_phone) is not null
-     and not exists (select 1 from public.profiles where phone = public.normalize_phone(p_phone))
+     and not exists (
+       select 1 from public.profiles p join auth.users u on u.id = p.id
+        where p.phone = public.normalize_phone(p_phone) and u.email_confirmed_at is not null)
 $$;
 
 -- ---------------------------------------------------------------

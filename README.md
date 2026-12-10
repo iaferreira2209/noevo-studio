@@ -25,9 +25,11 @@ Site estático (GitHub Pages) + Supabase (banco, login e regras de segurança).
 
 1. Crie a conta e o projeto em <https://supabase.com> (região São Paulo).
 2. **SQL Editor → New query**: cole todo o conteúdo de `supabase/setup.sql` e clique em **Run**.
-3. **Authentication → Sign In / Providers → Email**:
-   - deixe **Confirm email** desligado enquanto não configurar um SMTP próprio (o envio padrão do Supabase só entrega e-mails para membros do projeto);
-   - em **Password**, mínimo de 8 caracteres.
+3. **Authentication → Sign In / Providers**:
+   - ligue **Confirm email** (o cliente recebe um código de 6 números para confirmar o cadastro);
+   - em **Email**: *Email OTP length* = 6, *Minimum password length* = 8, *Password requirements* = letras e números;
+   - em **Authentication → Emails → SMTP Settings**, configure um SMTP próprio (veja abaixo) — sem isso o Supabase só entrega e-mails para membros do projeto;
+   - em **Authentication → Emails → Templates → Confirm signup**, use `{{ .Token }}` no corpo para enviar o código.
 4. **Authentication → URL Configuration**: em *Site URL* coloque `https://iaferreira2209.github.io/noevo-studio/` e adicione a mesma URL com `/**` em *Redirect URLs*.
 5. **Project Settings → API**: copie a *Project URL* e a *Publishable key* para `assets/js/config.js`.
 6. Abra o site, clique em **Entrar → Criar conta** e crie a sua conta.
@@ -37,9 +39,9 @@ Site estático (GitHub Pages) + Supabase (banco, login e regras de segurança).
    ```
 8. Entre em `painel.html`. Na aba **Equipe** você libera o acesso de cada barbeiro (eles criam a conta no site antes) e liga cada um à própria agenda.
 
-### Recuperação de senha por e-mail
+### E-mails (código de confirmação e recuperação de senha)
 
-Para os clientes receberem o link de “Esqueci minha senha” (e para ligar a confirmação de e-mail), configure um SMTP em **Authentication → Emails → SMTP Settings** (ex.: Resend, plano gratuito).
+Use um SMTP próprio em **Authentication → Emails → SMTP Settings**. Opção simples e gratuita: uma conta Gmail da barbearia com *senha de app* (host `smtp.gmail.com`, porta `465`, usuário = o e-mail, senha = a senha de app de 16 letras).
 
 ## Ajustes rápidos
 

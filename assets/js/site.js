@@ -1,6 +1,6 @@
 /* NOEVO STUDIO — página inicial e agendamento */
 (function () {
-  const { sb, $, $$, esc, money, duration, dayKey, addDays, weekdayOf, fmtKey, toast, friendlyError, requireLogin } = window.App;
+  const { sb, $, $$, esc, reveal, enter, stagger, money, duration, dayKey, addDays, weekdayOf, fmtKey, toast, friendlyError, requireLogin } = window.App;
 
   const state = { services: [], barbers: [], hours: [], serviceId: null, barberId: null, day: null, time: null, slotsToken: 0 };
   const DAYS_AHEAD = 30;
@@ -26,8 +26,8 @@
   function renderServices() {
     const list = $("[data-services-list]");
     list.removeAttribute("aria-busy");
-    list.innerHTML = state.services.map((s) => `
-      <li class="menu-board__row">
+    list.innerHTML = state.services.map((s, i) => `
+      <li class="menu-board__row reveal" style="--i:${i}">
         <div class="menu-board__name">
           <strong>${esc(s.name)}</strong>
           ${s.description ? `<span>${esc(s.description)}</span>` : ""}
@@ -42,9 +42,9 @@
   function renderTeam() {
     const list = $("[data-team-list]");
     list.removeAttribute("aria-busy");
-    list.innerHTML = state.barbers.map((b) => `
+    list.innerHTML = state.barbers.map((b, i) => `
       <li class="team__member">
-        <div class="team__photo">${b.photo_url ? `<img src="${esc(b.photo_url)}" alt="${esc(b.name)}" loading="lazy">` : ""}</div>
+        <div class="team__photo reveal" style="--i:${i}">${b.photo_url ? `<img src="${esc(b.photo_url)}" alt="${esc(b.name)}" loading="lazy">` : ""}</div>
         <h3 class="team__name">${esc(b.name)}</h3>
         ${b.specialty ? `<p class="team__role">${esc(b.specialty)}</p>` : ""}
         ${b.bio ? `<p class="team__bio">${esc(b.bio)}</p>` : ""}
@@ -96,6 +96,7 @@
         </label>`;
     }
     track.innerHTML = html;
+    stagger(track, 10);
   }
 
   async function loadSlots() {
@@ -125,15 +126,20 @@
       const h = +slot.slice(0, 2);
       groups[h < 12 ? "Manhã" : h < 18 ? "Tarde" : "Noite"].push(slot);
     });
+    let n = 0;
     box.innerHTML = Object.entries(groups).filter(([, v]) => v.length).map(([label, slots]) => `
       <div class="slots__group"><span class="slots__label">${label}</span>
-        <div class="slots__grid">${slots.map((t) => `<label class="slot"><input type="radio" name="time" value="${t}"><span>${t}</span></label>`).join("")}</div>
+        <div class="slots__grid stagger">${slots.map((t) => `<label class="slot" style="--i:${Math.min(n++, 16)}"><input type="radio" name="time" value="${t}"><span>${t}</span></label>`).join("")}</div>
       </div>`).join("");
+    enter(box);
   }
 
   function updateTicket() {
     const s = svc(), b = barber();
-    const set = (k, v) => { $(`[data-t="${k}"]`).textContent = v || "—"; };
+    const set = (k, v) => {
+      const el = $(`[data-t="${k}"]`), text = v || "—";
+      if (el.textContent !== text) { el.textContent = text; if (v) enter(el, "is-changed"); }
+    };
     set("service", s && `${s.name} · ${duration(s.duration_min)}`);
     set("barber", b && b.name);
     set("day", state.day && fmtKey(state.day, { weekday: "long", day: "numeric", month: "long" }));
@@ -236,7 +242,23 @@
     scrollToBooking("service");
   }
 
+  function initHeroVideo() {
+    const v = $("[data-hero-video]");
+    if (!v) return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const show = () => v.classList.add("is-playing");
+    if (reduce.matches) { v.removeAttribute("autoplay"); v.pause(); show(); return; }
+    v.addEventListener("playing", show, { once: true });
+    if (!v.paused) show();
+    v.play().catch(show); // sem autoplay (economia de dados): fica o quadro parado
+    // pausa quando o hero sai da tela, para poupar bateria
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }).observe(v);
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", async () => {
+    initHeroVideo();
     $$("[data-city]").forEach((el) => (el.textContent = window.NOEVO.city));
     bindBooking();
     try {
@@ -250,6 +272,7 @@
     }
     renderServices();
     renderTeam();
+    reveal();
     renderHours();
     renderChoices();
     renderDays();

@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+  <script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js-motion");</script>
   <link rel="stylesheet" href="assets/css/noevo.css">
 </head>
 <body>
@@ -36,6 +37,10 @@
 
   <main>
     <section class="hero">
+      <video class="hero__video" data-hero-video autoplay muted loop playsinline preload="auto" poster="assets/video/hero-poster.jpg" aria-hidden="true" tabindex="-1">
+        <source src="assets/video/hero.mp4" type="video/mp4">
+      </video>
+      <div class="hero__shade" aria-hidden="true"></div>
       <div class="wrap hero__grid">
         <div class="hero__copy">
           <h1 class="hero__title">Não somos pra todo mundo.</h1>
@@ -54,8 +59,8 @@
     <section class="section" id="servicos" aria-labelledby="servicosTitle">
       <div class="wrap split">
         <header class="split__head">
-          <h2 class="h2" id="servicosTitle">Serviços</h2>
-          <p class="muted">Valores no balcão iguais aos do site. Pagamento na barbearia: Pix, cartão ou dinheiro.</p>
+          <h2 class="h2 reveal" id="servicosTitle">Serviços</h2>
+          <p class="muted reveal" style="--i:2">Valores no balcão iguais aos do site. Pagamento na barbearia: Pix, cartão ou dinheiro.</p>
         </header>
         <ul class="menu-board" data-services-list aria-busy="true">
           <li class="menu-board__row is-skeleton"></li>
@@ -67,20 +72,20 @@
 
     <section class="section section--tight" id="equipe" aria-labelledby="equipeTitle">
       <div class="wrap">
-        <h2 class="h2" id="equipeTitle">Equipe</h2>
+        <h2 class="h2 reveal" id="equipeTitle">Equipe</h2>
         <ul class="team" data-team-list aria-busy="true"></ul>
       </div>
     </section>
 
     <section class="studio" id="estudio" aria-labelledby="estudioTitle">
       <div class="wrap studio__grid">
-        <figure class="studio__art">
+        <figure class="studio__art reveal">
           <img src="assets/img/calligraphy.png" alt="Parede do estúdio com caligrafia em spray ao redor da porta" loading="lazy" width="560" height="751">
         </figure>
         <div class="studio__copy">
-          <h2 class="h2" id="estudioTitle">O estúdio</h2>
-          <p>Caligrafia nas paredes, música alta na medida e cadeira com hora marcada. Você chega, senta e é atendido no horário que escolheu.</p>
-          <dl class="facts">
+          <h2 class="h2 reveal" id="estudioTitle">O estúdio</h2>
+          <p class="reveal" style="--i:2">Caligrafia nas paredes, música alta na medida e cadeira com hora marcada. Você chega, senta e é atendido no horário que escolheu.</p>
+          <dl class="facts reveal" style="--i:3">
             <div><dt>Onde</dt><dd data-city>Estância Velha / Canoas, RS</dd></div>
             <div><dt>Quando</dt><dd data-hours>Segunda a sábado</dd></div>
             <div><dt>Contato</dt><dd><a data-instagram href="#" target="_blank" rel="noopener">Instagram @noevostudio</a><a data-whatsapp href="#" target="_blank" rel="noopener">WhatsApp</a></dd></div>
@@ -91,8 +96,8 @@
 
     <section class="section booking" id="agendar" aria-labelledby="agendarTitle">
       <div class="wrap">
-        <h2 class="h2" id="agendarTitle">Agendar</h2>
-        <div class="booking__grid">
+        <h2 class="h2 reveal" id="agendarTitle">Agendar</h2>
+        <div class="booking__grid reveal" style="--i:2">
           <form class="booking__steps" data-booking novalidate>
             <fieldset class="step" data-step="service">
               <legend class="step__title"><span class="step__n">1</span>Serviço</legend>
