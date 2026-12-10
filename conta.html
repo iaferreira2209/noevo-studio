@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minha conta — NOEVO STUDIO</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#d6d3cd">
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/noevo.css">
+</head>
+<body>
+  <header class="nav nav--light">
+    <div class="wrap nav__inner">
+      <a href="./" class="wordmark" aria-label="NOEVO STUDIO, início">NOEVO</a>
+      <button class="nav__toggle" aria-expanded="false" aria-controls="menu" aria-label="Menu"><span></span><span></span></button>
+      <nav class="nav__menu" id="menu" aria-label="Principal">
+        <a class="nav__link" href="./#servicos">Serviços</a>
+        <a class="nav__link" href="./#equipe">Equipe</a>
+        <span class="nav__account" data-account></span>
+        <a class="btn btn--ink btn--sm" href="./#agendar">Agendar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page wrap">
+    <div data-gate hidden class="narrow">
+      <h1 class="h2">Minha conta</h1>
+      <p class="muted" style="margin:1rem 0 1.5rem">Entre para ver e cancelar seus horários.</p>
+      <button class="btn btn--ink" data-open-auth>Entrar</button>
+    </div>
+
+    <div data-account-page hidden>
+      <header class="page__head">
+        <h1 class="h2" data-hello>Minha conta</h1>
+        <button class="link" data-signout>Sair da conta</button>
+      </header>
+
+      <div class="page__grid">
+        <section aria-labelledby="nextTitle">
+          <h2 class="h3" id="nextTitle">Próximos horários</h2>
+          <div class="appt-list" data-upcoming></div>
+          <h2 class="h3" style="margin-top:3rem">Histórico</h2>
+          <div class="appt-list" data-history></div>
+        </section>
+
+        <div>
+          <section class="panel" aria-labelledby="dataTitle">
+            <h2 class="h3" id="dataTitle">Seus dados</h2>
+            <form class="form" data-profile-form novalidate>
+              <label class="field"><span>Nome</span><input name="full_name" autocomplete="name" required maxlength="60"></label>
+              <label class="field"><span>Celular (WhatsApp)</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" required></label>
+              <label class="field"><span>E-mail</span><input name="email" type="email" readonly></label>
+              <p class="form__error" role="alert"></p>
+              <button class="btn btn--ink" type="submit">Salvar dados</button>
+            </form>
+          </section>
+
+          <section class="panel" aria-labelledby="pwTitle">
+            <h2 class="h3" id="pwTitle">Trocar senha</h2>
+            <form class="form" data-password-form novalidate>
+              <label class="field"><span>Nova senha</span><input name="password" type="password" autocomplete="new-password" required minlength="8">
+                <small class="field__hint">Mínimo de 8 caracteres, com letras e números.</small></label>
+              <label class="field"><span>Repita a nova senha</span><input name="confirm" type="password" autocomplete="new-password" required></label>
+              <p class="form__error" role="alert"></p>
+              <button class="btn btn--outline" type="submit">Trocar senha</button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/conta.js"></script>
+</body>
+</html>
