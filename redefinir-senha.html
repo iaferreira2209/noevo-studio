@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nova senha — NOEVO STUDIO</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/noevo.css">
+</head>
+<body>
+  <header class="nav nav--light">
+    <div class="wrap nav__inner"><a href="./" class="wordmark" aria-label="NOEVO STUDIO, início">NOEVO</a></div>
+  </header>
+  <main class="page wrap">
+    <div class="narrow">
+      <h1 class="h2">Nova senha</h1>
+      <div data-invalid hidden>
+        <p class="muted" style="margin:1rem 0 1.5rem">Este link expirou ou já foi usado. Peça um novo em “Esqueci minha senha”.</p>
+        <button class="btn btn--ink" data-open-auth>Entrar</button>
+      </div>
+      <form class="form" data-reset-form style="margin-top:1.5rem" novalidate hidden>
+        <label class="field"><span>Nova senha</span><input name="password" type="password" autocomplete="new-password" required minlength="8">
+          <small class="field__hint">Mínimo de 8 caracteres, com letras e números.</small></label>
+        <label class="field"><span>Repita a nova senha</span><input name="confirm" type="password" autocomplete="new-password" required></label>
+        <p class="form__error" role="alert"></p>
+        <button class="btn btn--ink btn--block" type="submit">Salvar nova senha</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script>
+    (function () {
+      const { sb, $, toast, friendlyError, strongPassword } = window.App;
+      document.addEventListener("DOMContentLoaded", async () => {
+        const form = $("[data-reset-form]");
+        // o Supabase lê o token do link automaticamente; damos um instante para isso
+        await new Promise((r) => setTimeout(r, 400));
+        const { data } = await sb.auth.getSession();
+        form.hidden = !data.session;
+        $("[data-invalid]").hidden = !!data.session;
+
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const err = $(".form__error", form); err.textContent = "";
+          if (!strongPassword(form.password.value)) { err.textContent = "A senha precisa ter pelo menos 8 caracteres, com letras e números."; return; }
+          if (form.password.value !== form.confirm.value) { err.textContent = "As senhas não são iguais."; return; }
+          const { error } = await sb.auth.updateUser({ password: form.password.value });
+          if (error) { err.textContent = friendlyError(error); return; }
+          toast("Senha salva.", "ok");
+          setTimeout(() => (location.href = "conta.html"), 900);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel — NOEVO STUDIO</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/noevo.css">
+  <link rel="stylesheet" href="assets/css/painel.css">
+</head>
+<body class="admin">
+  <header class="nav nav--dark">
+    <div class="wrap nav__inner">
+      <a href="painel.html" class="wordmark">NOEVO <span class="admin__tag">Painel</span></a>
+      <div class="admin__user" data-user hidden>
+        <span data-user-name></span>
+        <a class="nav__link" href="./">Ver site</a>
+        <button class="nav__link" data-signout>Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap admin__main">
+    <section class="narrow admin__gate" data-gate hidden>
+      <h1 class="h2">Área da equipe</h1>
+      <p class="muted" data-gate-text>Entre com o e-mail ou celular da sua conta.</p>
+      <button class="btn btn--ink" data-open-auth>Entrar</button>
+    </section>
+
+    <div data-app hidden>
+      <nav class="tabs" role="tablist" aria-label="Seções do painel">
+        <button role="tab" class="tab" data-tab="agenda" aria-selected="true">Agenda</button>
+        <button role="tab" class="tab" data-tab="bloqueios" aria-selected="false">Folgas e bloqueios</button>
+        <button role="tab" class="tab" data-tab="servicos" aria-selected="false" data-admin>Serviços</button>
+        <button role="tab" class="tab" data-tab="equipe" aria-selected="false" data-admin>Equipe</button>
+        <button role="tab" class="tab" data-tab="horarios" aria-selected="false" data-admin>Horário da barbearia</button>
+      </nav>
+
+      <!-- AGENDA -->
+      <section class="tabpanel" data-panel="agenda">
+        <div class="toolbar">
+          <div class="daypick">
+            <button class="iconbtn" data-day-prev aria-label="Dia anterior">‹</button>
+            <label class="daypick__label"><span data-day-label></span><input type="date" data-day-input aria-label="Escolher dia"></label>
+            <button class="iconbtn" data-day-next aria-label="Próximo dia">›</button>
+            <button class="btn btn--outline btn--sm" data-day-today>Hoje</button>
+          </div>
+          <label class="field field--inline" data-admin><span>Barbeiro</span><select data-barber-filter><option value="">Todos</option></select></label>
+          <button class="btn btn--outline btn--sm" data-refresh>Atualizar</button>
+        </div>
+
+        <dl class="stats">
+          <div><dt>Atendimentos</dt><dd data-stat="count">0</dd></div>
+          <div><dt>Previsto</dt><dd data-stat="expected">R$ 0</dd></div>
+          <div><dt>Recebido (concluídos)</dt><dd data-stat="done">R$ 0</dd></div>
+          <div><dt>Faltas</dt><dd data-stat="noshow">0</dd></div>
+        </dl>
+
+        <div class="agenda" data-agenda aria-live="polite"></div>
+      </section>
+
+      <!-- BLOQUEIOS -->
+      <section class="tabpanel" data-panel="bloqueios" hidden>
+        <div class="cols">
+          <form class="panel form" data-block-form novalidate>
+            <h2 class="h3">Bloquear horário</h2>
+            <p class="muted">Folga, almoço estendido, compromisso: o período some da agenda online.</p>
+            <label class="field" data-admin><span>Barbeiro</span><select name="barber_id" required></select></label>
+            <label class="field"><span>Dia</span><input type="date" name="day" required></label>
+            <div class="row2">
+              <label class="field"><span>Das</span><input type="time" name="from" step="1800" required value="09:00"></label>
+              <label class="field"><span>Até</span><input type="time" name="to" step="1800" required value="19:00"></label>
+            </div>
+            <label class="field"><span>Motivo <span class="muted">(só a equipe vê)</span></span><input name="reason" maxlength="120"></label>
+            <p class="form__error" role="alert"></p>
+            <button class="btn btn--ink" type="submit">Bloquear</button>
+          </form>
+          <div>
+            <h2 class="h3">Próximos bloqueios</h2>
+            <div class="list" data-blocks></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SERVIÇOS -->
+      <section class="tabpanel" data-panel="servicos" hidden>
+        <div class="table-wrap">
+          <table class="table" data-services-table>
+            <thead><tr><th>Serviço</th><th>Descrição</th><th>Duração (min)</th><th>Preço (R$)</th><th>Ordem</th><th>Ativo</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <button class="btn btn--outline" data-add-service>Adicionar serviço</button>
+      </section>
+
+      <!-- EQUIPE -->
+      <section class="tabpanel" data-panel="equipe" hidden>
+        <h2 class="h3">Barbeiros no site</h2>
+        <div class="table-wrap">
+          <table class="table" data-barbers-table>
+            <thead><tr><th>Nome</th><th>Especialidade</th><th>Descrição</th><th>Foto (endereço)</th><th>Ordem</th><th>Ativo</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <button class="btn btn--outline" data-add-barber>Adicionar barbeiro</button>
+
+        <div class="cols" style="margin-top:3rem">
+          <form class="panel form" data-access-form novalidate>
+            <h2 class="h3">Dar acesso ao painel</h2>
+            <p class="muted">A pessoa cria a conta no site primeiro. Depois você informa o e-mail ou celular dela aqui.</p>
+            <label class="field"><span>E-mail ou celular da conta</span><input name="login" required></label>
+            <label class="field"><span>Acesso</span>
+              <select name="role">
+                <option value="barber">Barbeiro (vê e gerencia a própria agenda)</option>
+                <option value="admin">Administrador (acesso total)</option>
+                <option value="client">Remover acesso</option>
+              </select></label>
+            <label class="field"><span>Agenda de</span><select name="barber_id"><option value="">Nenhuma</option></select></label>
+            <p class="form__error" role="alert"></p>
+            <button class="btn btn--ink" type="submit">Salvar acesso</button>
+          </form>
+          <div>
+            <h2 class="h3">Quem tem acesso</h2>
+            <div class="list" data-staff></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HORÁRIOS -->
+      <section class="tabpanel" data-panel="horarios" hidden>
+        <form data-hours-form novalidate>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Dia</th><th>Aberto</th><th>Abre</th><th>Fecha</th><th>Intervalo de</th><th>até</th></tr></thead>
+              <tbody data-hours-body></tbody>
+            </table>
+          </div>
+          <p class="form__error" role="alert"></p>
+          <button class="btn btn--ink" type="submit">Salvar horários</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/painel.js"></script>
+</body>
+</html>
