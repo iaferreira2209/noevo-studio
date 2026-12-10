@@ -36,6 +36,9 @@
     if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
     return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
   }
+  function maskCode(input) {
+    input.addEventListener("input", () => { input.value = digits(input.value).slice(0, 6); });
+  }
   function maskPhone(input) {
     input.addEventListener("input", () => { input.value = formatPhone(input.value); });
   }
@@ -60,6 +63,35 @@
     if (!d) return null;
     const full = d.startsWith("55") ? d : "55" + d;
     return `https://wa.me/${full}${text ? "?text=" + encodeURIComponent(text) : ""}`;
+  }
+
+  /* ---------- movimento ---------- */
+  const motionOK = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let io = null;
+  function reveal(root = document) {
+    const els = $$(".reveal:not(.is-visible)", root);
+    if (!("IntersectionObserver" in window) || !document.documentElement.classList.contains("js-motion")) {
+      els.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+    if (!io) {
+      io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("is-visible"); io.unobserve(en.target); } });
+      }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
+    }
+    els.forEach((el) => io.observe(el));
+  }
+  function enter(el, cls = "is-entering") {
+    if (!el || !motionOK()) return;
+    el.classList.remove("is-entering", "is-entering-left", "is-entering-right", cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    el.addEventListener("animationend", () => el.classList.remove(cls), { once: true });
+  }
+  function stagger(container, max = 14) {
+    if (!container) return;
+    Array.from(container.children).forEach((c, i) => c.style.setProperty("--i", Math.min(i, max)));
+    container.classList.add("stagger");
   }
 
   /* ---------- avisos ---------- */
@@ -127,7 +159,7 @@
     identifier = identifier.trim();
     if (identifier.includes("@")) {
       const { error } = await sb.auth.signInWithPassword({ email: identifier.toLowerCase(), password });
-      if (error) throw new Error(friendlyError(error));
+      if (error) throw authError(error, identifier.toLowerCase());
       return;
     }
     const phone = normalizePhone(identifier);
@@ -137,6 +169,28 @@
     if (email === "locked") throw new Error("Muitas tentativas com esse celular. Aguarde 15 minutos ou entre com o e-mail.");
     if (!email) throw new Error("Celular ou senha incorretos.");
     const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw authError(error, email);
+  }
+
+  function authError(error, email) {
+    const ex = new Error(friendlyError(error));
+    if (/not confirmed/i.test(error.message || "")) { ex.unconfirmed = true; ex.email = email; }
+    return ex;
+  }
+
+  async function verifyCode(email, code) {
+    const token = digits(code);
+    if (token.length < 6) throw new Error("Digite os 6 números do código.");
+    let { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
+    if (error) ({ error } = await sb.auth.verifyOtp({ email, token, type: "signup" }));
+    if (error) {
+      if (/expired|invalid/i.test(error.message || "")) throw new Error("Código inválido ou vencido. Confira os números ou peça um novo.");
+      throw new Error(friendlyError(error));
+    }
+  }
+
+  async function resendCode(email) {
+    const { error } = await sb.auth.resend({ type: "signup", email });
     if (error) throw new Error(friendlyError(error));
   }
 
@@ -220,6 +274,22 @@
         <div class="auth__links"><span>Já tem conta? <button type="button" class="link" data-go="login">Entrar</button></span></div>
       </div>
 
+      <div class="auth__pane" data-pane="verify" hidden>
+        <h2 class="auth__title">Digite o código</h2>
+        <p class="auth__lead">Para confirmar seu cadastro, enviamos um código de 6 números para <strong data-verify-email></strong>. Ele vale por 1 hora.</p>
+        <form class="form" data-form="verify" novalidate>
+          <label class="field"><span>Código</span>
+            <input name="code" class="field__code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" required placeholder="000000"></label>
+          <p class="form__error" role="alert"></p>
+          <button class="btn btn--ink btn--block" type="submit">Confirmar e entrar</button>
+        </form>
+        <div class="auth__links">
+          <button type="button" class="link" data-resend>Reenviar código</button>
+          <button type="button" class="link" data-go="signup">Corrigir e-mail</button>
+        </div>
+        <p class="auth__hint">Não chegou? Veja também a caixa de spam ou promoções.</p>
+      </div>
+
       <div class="auth__pane" data-pane="forgot" hidden>
         <h2 class="auth__title">Recuperar senha</h2>
         <p class="auth__lead">Enviamos um link para o e-mail da sua conta. Pelo link você cria uma senha nova.</p>
@@ -241,6 +311,44 @@
 
   let dialog = null;
   let pending = null;
+  let verify = { email: "", password: "" };
+  let resendTimer = null;
+
+  function startResendCooldown(seconds = 60) {
+    const btn = $("[data-resend]", dialog);
+    clearInterval(resendTimer);
+    let left = seconds;
+    btn.disabled = true;
+    btn.textContent = `Reenviar código (${left}s)`;
+    resendTimer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) { clearInterval(resendTimer); btn.disabled = false; btn.textContent = "Reenviar código"; }
+      else btn.textContent = `Reenviar código (${left}s)`;
+    }, 1000);
+  }
+
+  function goVerify(email, password, { sent = true } = {}) {
+    verify = { email, password };
+    $("[data-verify-email]", dialog).textContent = email;
+    $('[data-form="verify"]', dialog).reset();
+    showPane("verify");
+    if (sent) startResendCooldown();
+  }
+
+  async function finishAuth(message) {
+    const profile = await getProfile(true);
+    const p = pending; pending = null;
+    closeDialog();
+    toast(message || `Olá, ${(profile && profile.full_name ? profile.full_name.split(" ")[0] : "bem-vindo")}.`, "ok");
+    if (p) p.resolve(profile);
+  }
+
+  function closeDialog() {
+    if (!dialog || !dialog.open) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return dialog.close();
+    dialog.classList.add("is-closing");
+    setTimeout(() => { dialog.classList.remove("is-closing"); dialog.close(); }, 180);
+  }
 
   function setBusy(form, busy, label) {
     const btn = form.querySelector('[type="submit"]');
@@ -250,7 +358,11 @@
   }
 
   function showPane(name) {
-    $$(".auth__pane", dialog).forEach((p) => (p.hidden = p.dataset.pane !== name));
+    $$(".auth__pane", dialog).forEach((p) => {
+      const on = p.dataset.pane === name;
+      if (on && p.hidden) { p.classList.remove("is-entering"); void p.offsetWidth; p.classList.add("is-entering"); }
+      p.hidden = !on;
+    });
     $$(".form__error", dialog).forEach((e) => (e.textContent = ""));
     const first = $(`[data-pane="${name}"] input`, dialog);
     if (first) setTimeout(() => first.focus(), 30);
@@ -271,7 +383,16 @@
         input.type = input.type === "password" ? "text" : "password";
         eyeBtn.setAttribute("aria-label", input.type === "password" ? "Mostrar senha" : "Ocultar senha");
       }
-      if (e.target === dialog) dialog.close();
+      if (e.target === dialog) closeDialog();
+      if (e.target.closest(".auth__close")) { e.preventDefault(); closeDialog(); }
+    });
+    dialog.addEventListener("cancel", (e) => { e.preventDefault(); closeDialog(); });
+    maskCode($('[data-form="verify"] [name="code"]', dialog));
+    $("[data-resend]", dialog).addEventListener("click", async () => {
+      const err = $('[data-form="verify"] .form__error', dialog);
+      err.textContent = "";
+      try { await resendCode(verify.email); startResendCooldown(); toast("Código reenviado.", "ok"); }
+      catch (ex) { err.textContent = ex.message; }
     });
     dialog.addEventListener("close", () => {
       if (pending) { pending.reject(new Error("cancelled")); pending = null; }
@@ -293,30 +414,38 @@
     handle("login", async (v, form) => {
       if (!v.identifier || !v.password) throw new Error("Preencha e-mail ou celular e a senha.");
       setBusy(form, true, "Entrando…");
-      await signIn(v.identifier, v.password);
-      const profile = await getProfile(true);
+      try {
+        await signIn(v.identifier, v.password);
+      } catch (ex) {
+        if (!ex.unconfirmed) throw ex;
+        form.reset();
+        await resendCode(ex.email).catch(() => {});
+        goVerify(ex.email, v.password);
+        return;
+      }
       form.reset();
-      const p = pending; pending = null;
-      dialog.close();
-      toast(`Olá, ${(profile && profile.full_name ? profile.full_name.split(" ")[0] : "bem-vindo")}.`, "ok");
-      if (p) p.resolve(profile);
+      await finishAuth();
+    });
+
+    handle("verify", async (v, form) => {
+      setBusy(form, true, "Confirmando…");
+      await verifyCode(verify.email, v.code);
+      const { data } = await sb.auth.getSession();
+      if (!data.session && verify.password) {
+        const { error } = await sb.auth.signInWithPassword({ email: verify.email, password: verify.password });
+        if (error) throw new Error(friendlyError(error));
+      }
+      verify = { email: "", password: "" };
+      clearInterval(resendTimer);
+      await finishAuth("E-mail confirmado. Conta pronta.");
     });
 
     handle("signup", async (v, form) => {
       setBusy(form, true, "Criando conta…");
       const { needsConfirmation } = await signUp(v);
       form.reset();
-      if (needsConfirmation) {
-        $("[data-sent-title]", dialog).textContent = "Confirme seu e-mail";
-        $("[data-sent-text]", dialog).textContent = `Enviamos um link para ${v.email.trim()}. Abra o link para ativar a conta e depois entre.`;
-        showPane("sent");
-        return;
-      }
-      const profile = await getProfile(true);
-      const p = pending; pending = null;
-      dialog.close();
-      toast("Conta criada.", "ok");
-      if (p) p.resolve(profile);
+      if (needsConfirmation) { goVerify(v.email.trim().toLowerCase(), v.password); return; }
+      await finishAuth("Conta criada.");
     });
 
     handle("forgot", async (v, form) => {
@@ -387,12 +516,13 @@
     $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
     getProfile().then(renderAccountSlots);
     onAuth(renderAccountSlots);
+    reveal();
   }
 
   document.addEventListener("DOMContentLoaded", initNav);
 
   window.App = {
-    sb, $, $$, esc, money, duration, digits, normalizePhone, formatPhone, maskPhone,
+    sb, $, $$, esc, reveal, enter, stagger, motionOK, money, duration, digits, normalizePhone, formatPhone, maskPhone,
     dayKey, addDays, weekdayOf, fmtKey, fmtTime, fmtDate, waLink,
     toast, friendlyError, getUser, getProfile, onAuth, openAuth, requireLogin, signOut, strongPassword,
   };
