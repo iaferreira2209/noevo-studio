@@ -135,6 +135,10 @@
     const form = $("[data-block-form]");
     if (!form.day.value) form.day.value = st.day;
     let q = sb.from("schedule_blocks").select("*").gt("ends_at", new Date().toISOString()).order("starts_at").limit(50);
+    if (!st.isAdmin && !st.myBarber) {
+      box.innerHTML = `<div class="empty">Sua conta ainda não está ligada a uma agenda de barbeiro. Peça a um administrador para ligar em Equipe.</div>`;
+      return;
+    }
     if (!st.isAdmin) q = q.eq("barber_id", st.myBarber);
     const { data, error } = await q;
     if (error) { box.innerHTML = `<p class="form__error">${esc(friendlyError(error))}</p>`; return; }
