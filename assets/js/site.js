@@ -156,17 +156,37 @@
 
   function scrollToBooking(stepName) {
     const target = $(`[data-step="${stepName}"]`) || $("#agendar");
+    scrollToEl(target);
+  }
+
+  function scrollToEl(target) {
     target.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
+
+  /* Depois de cada escolha, leva a pessoa para a próxima etapa que falta. */
+  function nextStep() {
+    if (!state.serviceId) return $('[data-step="service"]');
+    if (!state.barberId) return $('[data-step="barber"]');
+    if (!state.day) return $('[data-step="day"]');
+    if (!state.time) return $("[data-slots]");
+    return $('[data-step="notes"]');
+  }
+
+  let advanceTimer = 0;
+  function advance(afterSlots) {
+    clearTimeout(advanceTimer);
+    advanceTimer = setTimeout(() => scrollToEl(nextStep()), afterSlots ? 120 : 260);
   }
 
   function bindBooking() {
     const form = $("[data-booking]");
     form.addEventListener("change", (e) => {
       const { name, value } = e.target;
-      if (name === "service") { state.serviceId = value; loadSlots(); }
-      if (name === "barber") { state.barberId = value; loadSlots(); }
-      if (name === "day") { state.day = value; loadSlots(); }
-      if (name === "time") { state.time = value; updateTicket(); }
+      const manual = e.isTrusted;
+      if (name === "service") { state.serviceId = value; loadSlots().then(() => manual && advance(true)); }
+      if (name === "barber") { state.barberId = value; loadSlots().then(() => manual && advance(true)); }
+      if (name === "day") { state.day = value; loadSlots().then(() => manual && advance(true)); }
+      if (name === "time") { state.time = value; updateTicket(); if (manual) advance(); }
     });
 
     document.addEventListener("click", (e) => {

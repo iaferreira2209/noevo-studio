@@ -473,3 +473,6 @@ dialog.auth.is-closing::backdrop { animation: fade .18s ease reverse forwards; }
 .btn--google { gap: .6rem; }
 .btn--google .gicon { flex: none; }
 [data-google-error]:empty { display: none; }
+
+/* Etapas do agendamento: o menu fixo não cobre o título ao rolar até elas */
+.booking .step, .booking .slots { scroll-margin-top: 5.5rem; }
