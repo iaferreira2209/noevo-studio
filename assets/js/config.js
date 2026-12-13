@@ -4,7 +4,7 @@ window.NOEVO = {
   instagram: "https://www.instagram.com/noevostudio/",
   instagramHandle: "@noevostudio",
   // Número com DDD, só dígitos (ex.: "51999998888"). Vazio = botão de WhatsApp oculto.
-  whatsapp: "",
+  whatsapp: "51994762424",
   city: "Estância Velha, Canoas – RS",
   address: "R. Ernesto da Silva Rocha, 2140 – Sala 104 – Estância Velha, Canoas – RS, 92030-490",
   // Link do mapa. Quando a barbearia tiver perfil no Google, troque pelo link "Compartilhar" do perfil.

@@ -210,7 +210,7 @@ a { color: inherit; }
 .studio__art img { width: 100%; max-height: 640px; object-fit: cover; object-position: left center; }
 .studio__copy p { max-width: 46ch; margin-top: var(--s5); color: var(--on-dark-muted); font-size: 1.125rem; }
 .facts { margin-top: var(--s6); border-top: 1px solid #3a3835; }
-.facts > div { display: grid; grid-template-columns: 7rem 1fr; gap: var(--s4); padding: var(--s4) 0; border-bottom: 1px solid #3a3835; }
+.facts > div { display: grid; grid-template-columns: 11rem 1fr; gap: var(--s4); padding: var(--s4) 0; border-bottom: 1px solid #3a3835; }
 .facts dt { color: var(--on-dark-muted); }
 .facts dd { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); }
 .facts a { text-underline-offset: .2em; }
@@ -485,3 +485,5 @@ dialog.auth.is-closing::backdrop { animation: fade .18s ease reverse forwards; }
 .gbox__inner p { margin-top: var(--s2); max-width: 46ch; }
 .gbox__actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
 @media (max-width: 640px) { .gbox__actions, .gbox__actions .btn { width: 100%; } }
+
+@media (max-width: 640px) { .facts > div { grid-template-columns: 1fr; gap: var(--s1); } }
