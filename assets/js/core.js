@@ -164,6 +164,11 @@
       profileCache = null;
       getProfile().then((p) => listeners.forEach((fn) => fn(p)));
     }
+    if (event === "SIGNED_IN") {
+      let back = false;
+      try { back = sessionStorage.getItem("noevo:oauth") === "1"; sessionStorage.removeItem("noevo:oauth"); } catch {}
+      if (back) setTimeout(() => afterOAuth().catch(() => {}), 0);
+    }
     if (event === "PASSWORD_RECOVERY" && !location.pathname.endsWith("redefinir-senha.html")) {
       location.href = "redefinir-senha.html" + location.hash;
     }
@@ -252,6 +257,35 @@
   /* ---------- janela de acesso ---------- */
   const eye = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>`;
 
+  async function signInWithGoogle() {
+    try { sessionStorage.setItem("noevo:oauth", "1"); } catch {}
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } },
+    });
+    if (error) {
+      try { sessionStorage.removeItem("noevo:oauth"); } catch {}
+      throw error;
+    }
+  }
+
+  const needsProfile = (p) => !p || !p.phone || !p.full_name;
+
+  async function afterOAuth() {
+    const profile = await getProfile(true);
+    if (needsProfile(profile)) {
+      openAuth({ mode: "complete" }).catch(() => {});
+    } else {
+      toast(`Olá, ${profile.full_name.split(" ")[0]}.`, "ok");
+    }
+  }
+
+  const googleG = `<svg class="gicon" viewBox="0 0 48 48" aria-hidden="true" width="18" height="18"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>`;
+  const googleBlock = `
+        <div class="auth__or" aria-hidden="true"><span>ou</span></div>
+        <button type="button" class="btn btn--outline btn--block btn--google" data-google>${googleG}<span>Continuar com Google</span></button>
+        <p class="form__error" role="alert" data-google-error></p>`;
+
   function authMarkup() {
     return `
     <dialog class="auth" aria-labelledby="authTitle">
@@ -267,7 +301,7 @@
             <button type="button" class="field__eye" aria-label="Mostrar senha">${eye}</button></span></label>
           <p class="form__error" role="alert"></p>
           <button class="btn btn--ink btn--block" type="submit">Entrar</button>
-        </form>
+        </form>${googleBlock}
         <div class="auth__links">
           <button type="button" class="link" data-go="forgot">Esqueci minha senha</button>
           <span>Primeira vez? <button type="button" class="link" data-go="signup">Criar conta</button></span>
@@ -287,8 +321,19 @@
             <small class="field__hint">Mínimo de 8 caracteres, com letras e números.</small></label>
           <p class="form__error" role="alert"></p>
           <button class="btn btn--ink btn--block" type="submit">Criar conta</button>
-        </form>
+        </form>${googleBlock}
         <div class="auth__links"><span>Já tem conta? <button type="button" class="link" data-go="login">Entrar</button></span></div>
+      </div>
+
+      <div class="auth__pane" data-pane="complete" hidden>
+        <h2 class="auth__title">Quase lá</h2>
+        <p class="auth__lead">Confirme seu nome e informe o celular. Usamos só para avisar sobre o seu horário.</p>
+        <form class="form" data-form="complete" novalidate>
+          <label class="field"><span>Nome</span><input name="name" autocomplete="name" required maxlength="60"></label>
+          <label class="field"><span>Celular (WhatsApp)</span><input name="phone" type="tel" autocomplete="tel-national" inputmode="tel" required placeholder="(51) 99999-9999"></label>
+          <p class="form__error" role="alert"></p>
+          <button class="btn btn--ink btn--block" type="submit">Salvar e continuar</button>
+        </form>
       </div>
 
       <div class="auth__pane" data-pane="verify" hidden>
@@ -404,6 +449,14 @@
       if (e.target.closest(".auth__close")) { e.preventDefault(); closeDialog(); }
     });
     dialog.addEventListener("cancel", (e) => { e.preventDefault(); closeDialog(); });
+    maskPhone($('[data-form="complete"] [name="phone"]', dialog));
+    $$("[data-google]", dialog).forEach((btn) => btn.addEventListener("click", async () => {
+      const err = btn.parentElement.querySelector("[data-google-error]");
+      err.textContent = "";
+      btn.disabled = true;
+      try { await signInWithGoogle(); }
+      catch (ex) { err.textContent = friendlyError(ex); btn.disabled = false; }
+    }));
     maskCode($('[data-form="verify"] [name="code"]', dialog));
     $("[data-resend]", dialog).addEventListener("click", async () => {
       const err = $('[data-form="verify"] .form__error', dialog);
@@ -465,6 +518,19 @@
       await finishAuth("Conta criada.");
     });
 
+    handle("complete", async (v, form) => {
+      const name = (v.name || "").trim();
+      const phone = normalizePhone(v.phone);
+      if (name.length < 2) throw new Error("Informe seu nome.");
+      if (!phone) throw new Error("Celular inválido. Use DDD + número.");
+      setBusy(form, true, "Salvando…");
+      const user = await getUser();
+      if (!user) throw new Error("Sua sessão expirou. Entre de novo.");
+      const { error } = await sb.from("profiles").update({ full_name: name, phone }).eq("id", user.id);
+      if (error) throw new Error(friendlyError(error));
+      await finishAuth();
+    });
+
     handle("forgot", async (v, form) => {
       setBusy(form, true, "Enviando…");
       await requestReset(v.email);
@@ -480,6 +546,13 @@
     $("[data-reason]", dialog).textContent = reason;
     $("[data-reason]", dialog).hidden = !reason;
     showPane(mode);
+    if (mode === "complete") {
+      getProfile().then((p) => {
+        const f = $('[data-form="complete"]', dialog);
+        if (p && p.full_name && !f.name.value) f.name.value = p.full_name;
+        if (p && p.phone && !f.phone.value) f.phone.value = formatPhone(p.phone);
+      });
+    }
     if (!dialog.open) dialog.showModal();
     if (pending) pending.reject(new Error("cancelled"));
     return new Promise((resolve, reject) => { pending = { resolve, reject }; });
@@ -487,7 +560,8 @@
 
   async function requireLogin(reason) {
     const p = await getProfile();
-    if (p) return p;
+    if (p && !needsProfile(p)) return p;
+    if (p) return openAuth({ mode: "complete", reason: "Falta só o seu celular para confirmar o horário." });
     return openAuth({ reason });
   }
 

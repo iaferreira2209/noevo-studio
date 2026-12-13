@@ -465,3 +465,11 @@ dialog.auth.is-closing::backdrop { animation: fade .18s ease reverse forwards; }
   @view-transition { navigation: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; transition-delay: 0ms !important; }
 }
+
+
+/* Entrar com Google */
+.auth__or { display: flex; align-items: center; gap: var(--s3); margin: var(--s4) 0; color: var(--graphite); font-size: .8125rem; }
+.auth__or::before, .auth__or::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .3; }
+.btn--google { gap: .6rem; }
+.btn--google .gicon { flex: none; }
+[data-google-error]:empty { display: none; }
