@@ -600,6 +600,11 @@
       });
     }
     $$("[data-instagram]").forEach((a) => { a.href = C.instagram; });
+    $$("[data-address]").forEach((el) => (el.textContent = C.address || ""));
+    $$("[data-maps]").forEach((a) => { if (C.mapsUrl) a.href = C.mapsUrl; else a.remove(); });
+    $$("[data-google-review]").forEach((a) => {
+      if (/^https:\/\//.test(C.googleReviewUrl || "")) { a.href = C.googleReviewUrl; a.hidden = false; } else a.hidden = true;
+    });
     $$("[data-whatsapp]").forEach((a) => {
       const link = waLink(C.whatsapp, "Olá! Vim pelo site da NOEVO.");
       if (link) a.href = link; else a.remove();

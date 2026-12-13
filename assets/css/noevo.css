@@ -476,3 +476,12 @@ dialog.auth.is-closing::backdrop { animation: fade .18s ease reverse forwards; }
 
 /* Etapas do agendamento: o menu fixo não cobre o título ao rolar até elas */
 .booking .step, .booking .slots { scroll-margin-top: 5.5rem; }
+
+/* endereço e avaliações do Google */
+.facts__addr { flex-direction: column; align-items: flex-start; }
+.footer [data-maps] { display: inline-block; margin-top: var(--s1); }
+.gbox { background: var(--paper); border-block: 1px solid var(--rule); }
+.gbox__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s5); padding-block: var(--s7); }
+.gbox__inner p { margin-top: var(--s2); max-width: 46ch; }
+.gbox__actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
+@media (max-width: 640px) { .gbox__actions, .gbox__actions .btn { width: 100%; } }
