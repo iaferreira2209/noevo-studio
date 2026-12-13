@@ -43,6 +43,13 @@ Site estático (GitHub Pages) + Supabase (banco, login e regras de segurança).
 
 Use um SMTP próprio em **Authentication → Emails → SMTP Settings**. Opção simples e gratuita: uma conta Gmail da barbearia com *senha de app* (host `smtp.gmail.com`, porta `465`, usuário = o e-mail, senha = a senha de app de 16 letras).
 
+### Entrar com Google
+
+1. No Google Cloud (console.cloud.google.com), crie um projeto e, em **APIs e serviços → Credenciais**, um **ID do cliente OAuth** do tipo *Aplicativo da Web*.
+2. Em *URIs de redirecionamento autorizados*, cole a URL de callback mostrada em **Authentication → Sign In / Providers → Google** no Supabase (`https://<projeto>.supabase.co/auth/v1/callback`).
+3. Cole o *Client ID* e o *Client Secret* nessa mesma tela do Supabase, ative o provedor e salve.
+4. Quem entra pelo Google informa o celular na primeira vez (tela "Quase lá"); o agendamento exige nome e celular.
+
 ## Ajustes rápidos
 
 - WhatsApp, Instagram e cidade: `assets/js/config.js`.
